@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>成鶏データ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="成鶏データ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #eef2f6; --panel: #fff; --ink: #0f172a; --sub: #64748b; --line: #b9c6d2;
+    --main: #1c5a3c; --main-ink: #fff;
+    --info: #e3eef8; --info-ink: #17426b;
+    --ok: #dff1e4; --ok-ink: #145232;
+    --warn: #fff1d6; --warn-ink: #7a4a00;
+    --err: #fbe4e1; --err-ink: #8f1d15;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  a { color: inherit; text-decoration: none; }
+
+  header {
+    background: linear-gradient(135deg, #090d16 0%, #1e293b 100%); color: #fff;
+    padding: calc(16px + env(safe-area-inset-top)) 18px 16px;
+    border-bottom-left-radius: 22px; border-bottom-right-radius: 22px;
+    box-shadow: 0 6px 16px rgba(15,23,42,.15);
+  }
+  .co { font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+  .dept { font-size: 11px; font-weight: 600; color: #38bdf8; letter-spacing: .05em; margin-bottom: 10px; }
+  .ht { display: flex; justify-content: space-between; align-items: center; }
+  .title { font-size: 24px; font-weight: 800; letter-spacing: .08em; }
+  .date-badge { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.15); padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .subt { font-size: 11px; color: #94a3b8; letter-spacing: .06em; }
+
+  .sync { display: block; margin: 12px 16px 0; padding: 9px 14px; border-radius: 12px; font-size: 14px; font-weight: 700; max-width: 568px; }
+  @media (min-width: 600px) { .sync { margin-left: auto; margin-right: auto; } }
+  .sync.ok { background: var(--ok); color: var(--ok-ink); }
+  .sync.warn { background: var(--warn); color: var(--warn-ink); }
+  .sync.err { background: var(--err); color: var(--err-ink); }
+
+  .page { max-width: 600px; margin: 0 auto; padding: 14px 16px 110px; }
+  .back { display: inline-block; font-size: 15px; font-weight: 700; color: var(--main); padding: 6px 0; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 10px; }
+  h2 { margin: 0; font-size: 20px; font-weight: 700; }
+  .date { font: inherit; font-size: 17px; height: 44px; padding: 0 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); }
+  .lbl { display: block; font-size: 15px; font-weight: 700; color: var(--sub); margin-bottom: 4px; }
+  select.big { width: 100%; height: 60px; padding: 0 14px; font: inherit; font-size: 26px; font-weight: 700; border: 2px solid var(--main); border-radius: 12px; background: var(--panel); color: var(--ink); }
+  .hint { margin: 6px 2px 0; font-size: 13px; color: var(--sub); }
+  .note { margin: 4px 0 6px; padding: 10px 14px; border-radius: 12px; background: var(--warn); color: var(--warn-ink); font-size: 16px; font-weight: 700; line-height: 1.6; }
+
+  .msg { margin-top: 12px; padding: 12px 14px; border-radius: 12px; font-size: 15px; line-height: 1.6; white-space: pre-line; }
+  .msg[hidden] { display: none; }
+  .msg.info { background: var(--info); color: var(--info-ink); }
+  .msg.ok { background: var(--ok); color: var(--ok-ink); }
+  .msg.warn { background: var(--warn); color: var(--warn-ink); }
+  .msg.err { background: var(--err); color: var(--err-ink); }
+
+  .panel { margin-top: 14px; background: var(--panel); border-radius: 14px; padding: 6px 14px 14px; }
+  .empty { margin: 0; padding: 22px 0 10px; text-align: center; color: var(--sub); }
+  .row { display: grid; grid-template-columns: 1fr 12rem; align-items: center; gap: 10px; padding-top: 12px; }
+  .row.gap { margin-top: 14px; border-top: 1px solid #dde5ec; padding-top: 18px; }
+  .row label { font-size: 18px; font-weight: 600; }
+  .inp { display: flex; gap: 6px; }
+  .inp input { flex: 1; min-width: 0; height: 56px; padding: 0 14px; font: inherit; font-size: 24px; font-variant-numeric: tabular-nums; text-align: right; border: 2px solid var(--line); border-radius: 28px; background: #fff; color: var(--ink); }
+  .inp input.bad { border-color: #c0392b; background: #fff4f2; }
+  .sign { flex: none; width: 52px; height: 56px; font: inherit; font-size: 22px; font-weight: 700; border: 2px solid var(--line); border-radius: 28px; background: #f3f7f4; color: var(--ink); }
+  .mprev { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--info); color: var(--info-ink); font-size: 15px; line-height: 1.6; white-space: pre-line; }
+  .mprev:empty { display: none; }
+  .mprev.warn { background: var(--warn); color: var(--warn-ink); }
+
+  .house { margin-top: 12px; background: var(--panel); border-radius: 14px; padding: 10px 14px 14px; }
+  .hh { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .hh b { font-size: 26px; min-width: 2.2em; }
+  .sum { margin-left: auto; font-size: 18px; font-weight: 700; color: var(--main); font-variant-numeric: tabular-nums; }
+  .sum.warn { color: #b45309; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .f { display: flex; align-items: center; gap: 6px; height: 56px; padding: 0 12px; border: 2px solid var(--line); border-radius: 28px; background: #fff; }
+  .f span { font-size: 17px; font-weight: 600; color: var(--sub); }
+  .f input { flex: 1; min-width: 0; height: 100%; padding: 0; font: inherit; font-size: 24px; font-variant-numeric: tabular-nums; text-align: right; border: 0; background: transparent; color: var(--ink); }
+  .f input:focus { outline: none; }
+  .f:focus-within { outline: 3px solid #f0a400; outline-offset: 2px; }
+  .f.bad { border-color: #c0392b; background: #fff4f2; }
+
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: rgba(238,242,246,.96); border-top: 1px solid var(--line); }
+  .bar button { display: block; width: 100%; max-width: 568px; margin: 0 auto; height: 60px; font: inherit; font-size: 20px; font-weight: 700; border: 0; border-radius: 14px; background: var(--main); color: var(--main-ink); }
+  .bar button:disabled { background: #9db3a6; }
+  input:focus-visible, select:focus-visible, button:focus-visible, .date:focus-visible, a:focus-visible { outline: 3px solid #f0a400; outline-offset: 2px; }
+
+  /* ポータル */
+  .sec { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 2px 10px; }
+  .sec b { font-size: 14px; font-weight: 800; letter-spacing: .08em; }
+  .sec span { font-size: 12px; color: var(--sub); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .grid + .grid { margin-top: 12px; }
+  .grid.g3 { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .grid.g3 .card { padding: 14px 10px 12px; }
+  .grid.g3 .en { font-size: 13px; letter-spacing: .02em; }
+  .grid.g3 .ja { font-size: 11px; }
+  .grid.g3 .badge { top: 8px; right: 8px; }
+  .card { position: relative; display: flex; flex-direction: column; align-items: flex-start; background: var(--panel); border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
+  .card:active { transform: scale(.97); background: #f8fafc; }
+  .card.wide { grid-column: span 2; flex-direction: row; align-items: center; gap: 14px; padding: 14px 16px; }
+  .card.wide .ico { margin-bottom: 0; flex: none; }
+  .ico { width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 12px; }
+  .blue { background: linear-gradient(135deg, #0284c7, #38bdf8); }
+  .teal { background: linear-gradient(135deg, #0d9488, #2dd4bf); }
+  .purple { background: linear-gradient(135deg, #7c3aed, #a78bfa); }
+  .orange { background: linear-gradient(135deg, #ea580c, #fb923c); }
+  .pale { background: #f1f5f9; border: 1.5px solid #cbd5e1; }
+  .en { font-weight: 800; font-size: 15px; letter-spacing: .04em; }
+  .ja { font-size: 12px; color: var(--sub); font-weight: 600; }
+  .badge { position: absolute; top: 12px; right: 12px; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; letter-spacing: .05em; }
+  .b-in { background: #eff6ff; color: #0284c7; }
+  .b-net { background: #f1f5f9; color: #475569; }
+  .install { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--info); color: var(--info-ink); font-size: 14px; line-height: 1.7; }
+  footer { text-align: center; margin-top: 26px; font-size: 11px; color: #94a3b8; font-weight: 600; letter-spacing: .04em; }
+
+  /* 未送信一覧 */
+  .qi { margin-top: 10px; background: var(--panel); border-radius: 12px; padding: 12px 14px; border-left: 5px solid #f0a400; }
+  .qi.err { border-left-color: #c0392b; }
+  .qi .t { font-size: 15px; line-height: 1.6; word-break: break-all; }
+  .qi .e { margin-top: 4px; font-size: 14px; color: var(--err-ink); }
+  .qi .m { margin-top: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--sub); }
+  .qi button, .btn { font: inherit; font-size: 15px; font-weight: 700; height: 40px; padding: 0 14px; border-radius: 10px; border: 2px solid var(--line); background: #fff; color: var(--ink); }
+  .btn.primary { background: var(--main); border-color: var(--main); color: #fff; height: 48px; font-size: 17px; }
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+    <img src="image002.png" alt="" style="height:40px; width:auto; background:#fff; border-radius:8px; padding:3px; box-shadow:0 2px 4px rgba(0,0,0,.2);">
+    <div>
+      <div class="co">株式会社 横浜ファーム 君津農場</div>
+      <div class="dept">成鶏部門 / LAYER DIVISION</div>
+    </div>
+  </div>
+  <div class="ht"><div class="title">FIELD HUB</div><div class="date-badge" id="today"></div></div>
+  <div class="subt">FARM DATA &amp; MAINTENANCE SYSTEM</div>
+</header>
+<a id="sync" class="sync ok" href="#queue"></a>
+<main id="view"></main>
+
+<script>
+(function () {
+  'use strict';
+
+  // ===== 設定（ここだけ書き換えれば動きます） =====
+  const API_URL = 'https://script.google.com/macros/s/AKfycbzvtM36jGqPKXJgbzeQRl6R9tpzNWmZYq5HYVxe_vZ_msrGd29FayIaTecg486sbBuM/exec';
+  const API_KEY = '349d255a32fa02d7195e2391';   // Code.gs の API_KEY と同じ文字にする
+  const LINK_VIEW = API_URL + '?page=view';         // 項目別データ閲覧
+  const LINK_VIEW_HOUSE = API_URL + '?page=house';  // ロット別データ閲覧
+  const LINK_REPAIR = 'https://script.google.com/macros/s/AKfycbz0Ql5paSIQLswghx4B2pCZYqAW6Ar6h5milBVkqBTLySx_p1LmVhDXj6EsyrXnazLNsA/exec';
+  const LINK_REPAIR_LIST = LINK_REPAIR + '?view=list';
+  const LINK_MAINT_INPUT = LINK_REPAIR + '?view=maint';
+  const LINK_MAINT_VIEW = LINK_REPAIR + '?view=report';
+  const TIMEOUT_MS = 12000;
+
+  // 卵重：3桁の入力値 → 卵重（卵重.gs の eggWeight_ と同じ式にする）
+  const EGG_DECIMALS = 1;               // 小数第何位まで表示するか（卵重.gs の EGGW_DECIMALS と同じ）
+  const EGG_MIN = 40, EGG_MAX = 80;     // この範囲を外れたら「確認」を出す（保存はできる）
+  function eggWeight(raw) { return (raw / 100 - 3.2) / 90 * 1000; }   // 例：900 → 64.4
+  function fmtW(w) { return w.toFixed(EGG_DECIMALS); }
+
+  const HOUSES = ['1B', '2B', '3B', '4B', '5B', '6B', '7B', '3A', '4A', '5A', '6A', '7A'];
+  // kind: int=整数 / dec=小数 / signed=小数（マイナスあり）。Code.gs の FIELDS と同じ内容
+  const FIELDS = [
+    { key: 'deadUp',     group: 'dead',   label: '斃死 上',   kind: 'int' },
+    { key: 'deadDown',   group: 'dead',   label: '斃死 下',   kind: 'int' },
+    { key: 'tempMax',    group: 'temp',   label: '最高温度',  kind: 'dec' },
+    { key: 'tempMin',    group: 'temp',   label: '最低温度',  kind: 'dec' },
+    { key: 'waterToday', group: 'water',  label: '飲水 当日', kind: 'dec', except: ['7A', '7B'] },
+    { key: 'waterPrev',  group: 'water',  label: '飲水 前日', kind: 'dec', except: ['7A', '7B'] },
+    { key: 'meter',      group: 'water',  label: '飲水 メーター値', kind: 'int', only: ['7A', '7B'], max: 999999 },
+    { key: 'feedToday',  group: 'feed',   label: '飼料 当日', kind: 'dec' },
+    { key: 'feedPrev',   group: 'feed',   label: '飼料 前日', kind: 'dec' },
+    { key: 'outMax',     group: 'out',    label: '外気 最高', kind: 'signed', only: ['1B'] },
+    { key: 'outMin',     group: 'out',    label: '外気 最低', kind: 'signed', only: ['1B'] },
+    { key: 'static',     group: 'static', label: '静圧',      kind: 'signed', only: ['3A', '4A'] }
+  ];
+  // 未送信データの種類 → サーバー（doPost）の操作名
+  const ACTIONS = { house: 'save', count: 'saveCount', eggw: 'saveEggW' };
+
+  const QK = 'seito.queue.v1', CK = 'seito.ctx.v1';
+  const WD = '日月火水木金土';
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const view = $('#view'), syncEl = $('#sync');
+  let online = null, syncing = false, lastNetError = '';
+
+  // ===== 小さな道具 =====
+  const store = {
+    get(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  };
+  const pad = n => String(n).padStart(2, '0');
+  function todayStr() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function md(ds) { return Number(ds.slice(5, 7)) + '/' + Number(ds.slice(8, 10)); }
+  function fmt(n) { return Number(n).toLocaleString('ja-JP'); }
+  function addDays(ds, n) {
+    const t = new Date(Date.UTC(Number(ds.slice(0, 4)), Number(ds.slice(5, 7)) - 1, Number(ds.slice(8, 10)) + n));
+    return t.toISOString().slice(0, 10);
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function norm(v, kind) {
+    v = v.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[．。]/g, '.').replace(/[－−ー―]/g, '-');
+    const neg = kind === 'signed' && v.charAt(0) === '-';
+    v = v.replace(/[^0-9.]/g, '');
+    if (kind === 'int') v = v.replace(/\./g, '');
+    else { const i = v.indexOf('.'); if (i >= 0) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, ''); }
+    return (neg ? '-' : '') + v;
+  }
+  function visibleFields(h) {
+    return FIELDS.filter(f => (!f.only || f.only.indexOf(h) >= 0) && (!f.except || f.except.indexOf(h) < 0));
+  }
+  function labelOf(f, h) { return f.key === 'static' ? h + ' 静圧' : f.label; }
+
+  // ===== 未送信キュー（この端末に保存） =====
+  const loadQ = () => store.get(QK, []);
+  const saveQ = q => store.set(QK, q);
+  function enqueue(item) { const q = loadQ(); q.push(item); return saveQ(q); }
+  function updateItem(id, patch) { const q = loadQ(); const i = q.findIndex(x => x.id === id); if (i >= 0) { Object.assign(q[i], patch); saveQ(q); } }
+  function removeItem(id) { saveQ(loadQ().filter(x => x.id !== id)); }
+
+  // ===== サーバーとの通信 =====
+  async function api(action, payload) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ key: API_KEY, action: action, payload: payload }),
+        redirect: 'follow',
+        signal: ctl.signal
+      });
+      const text = await res.text();
+      try { return JSON.parse(text); } catch (e) { throw new Error('サーバーから正しい応答がありません'); }
+    } finally { clearTimeout(t); }
+  }
+
+  async function syncAll(manual) {
+    if (syncing) return;
+    let q = loadQ();
+    if (manual) q.forEach(x => { if (x.status === 'error') updateItem(x.id, { status: 'pending', error: '' }); });
+    const todo = loadQ().filter(x => x.status === 'pending');
+    if (!todo.length) { renderSync(); return; }
+    syncing = true; renderSync();
+    let failed = false;
+    for (const it of todo) {
+      try {
+        const r = await api(ACTIONS[it.type] || 'saveCount', it.payload);
+        if (r && r.ok) removeItem(it.id);
+        else updateItem(it.id, { status: 'error', error: (r && r.error) || '不明なエラー' });
+        online = true; lastNetError = '';
+      } catch (e) {
+        failed = true; online = false; lastNetError = (e && e.message) || '';
+        break;
+      }
+    }
+    syncing = false;
+    renderSync();
+    if (!failed) refreshContext();
+    if (document.getElementById('qlist')) renderQueue();
+  }
+
+  async function refreshContext() {
+    try {
+      const r = await api('context', {});
+      if (r && r.ok && r.data) { store.set(CK, { at: Date.now(), contexts: r.data.contexts || {} }); online = true; }
+    } catch (e) { /* 電波なし：何もしない */ }
+  }
+
+  function renderSync() {
+    const q = loadQ(), n = q.length, err = q.filter(x => x.status === 'error').length;
+    let cls = 'ok', txt;
+    if (syncing) { cls = 'warn'; txt = '送信中…'; }
+    else if (err) { cls = 'err'; txt = 'エラー ' + err + '件' + (n - err ? ' ／ 未送信 ' + (n - err) + '件' : '') + '（タップで確認）'; }
+    else if (n) { cls = 'warn'; txt = '未送信 ' + n + '件' + (online === false ? '（電波なし。電波のある所で開くと送信します）' : '（タップで確認）'); }
+    else { txt = online === false ? 'オフライン（入力はこの端末に保存されます）' : 'すべて送信済み'; }
+    syncEl.className = 'sync ' + cls;
+    syncEl.textContent = txt;
+  }
+
+  // ===== 7A・7B メーター値の確認表示 =====
+  function pendingMeter(house, ds) {
+    const hit = loadQ().filter(x => x.type === 'house' && x.payload.house === house && x.payload.date === ds &&
+      x.payload.values && x.payload.values.meter !== undefined);
+    return hit.length ? Number(hit[hit.length - 1].payload.values.meter) : null;
+  }
+  function meterInfo(ds, house) {
+    const pm = pendingMeter(house, addDays(ds, -1));
+    const ctx = store.get(CK, null);
+    const c = ctx && ctx.contexts && ctx.contexts[ds] && ctx.contexts[ds][house];
+    return { known: pm !== null || !!c, prev: pm !== null ? pm : (c ? c.prev : null), avg: c ? c.avg : null };
+  }
+  function meterText(info, v) {
+    if (!info.known) return { t: '前日のメーター値を取得できていません。電波のある所でアプリを開くと表示されます。', warn: false };
+    if (info.prev === null || info.prev === undefined) return { t: '前日のメーター値が無いため、使用量は計算されません。', warn: false };
+    let t = '前日のメーター値 ' + fmt(info.prev), warn = false;
+    if (v === '') return { t: t, warn: false };
+    const cur = Number(v), usage = ((cur - info.prev) % 1000000 + 1000000) % 1000000;
+    t += '\n当日 ' + fmt(cur) + ' → 使用量 ' + fmt(usage);
+    if (cur < info.prev) {
+      if (info.prev < 900000) { warn = true; t += '\n前日より小さい値です。メーターが0に戻る位置ではありません。入力を確認してください。'; }
+      else t += '（100万を超えて0に戻った計算）';
+    }
+    if (info.avg) {
+      const r = usage / info.avg;
+      if (r > 1.5 || r < 0.5) { warn = true; t += '\n直近の平均 ' + fmt(info.avg) + ' と大きく違います。入力を確認してください。'; }
+    }
+    return { t: t, warn: warn };
+  }
+
+  // ===== 画面：ホーム =====
+  function renderHome() {
+    const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone;
+    view.innerHTML =
+      '<div class="page">' +
+      '<div class="sec"><b>PRODUCTION DATA</b><span>電波がなくても入力できます</span></div>' +
+      '<div class="grid g3">' +
+      '<a class="card" href="#house"><span class="badge b-in">INPUT</span><div class="ico blue">📝</div><div class="en">HOUSE DATA</div><div class="ja">鶏舎データ入力</div></a>' +
+      '<a class="card" href="#count"><span class="badge b-in">INPUT</span><div class="ico teal">🥚</div><div class="en">COUNT LOG</div><div class="ja">個数データ入力</div></a>' +
+      '<a class="card" href="#eggw"><span class="badge b-in">INPUT</span><div class="ico purple">⚖️</div><div class="en">EGG WEIGHT</div><div class="ja">卵重データ入力</div></a>' +
+      '</div>' +
+      '<div class="grid">' +
+      '<a class="card wide" href="#queue"><div class="ico pale">📤</div><div><div class="en">UNSENT</div><div class="ja">未送信データの確認・送信</div></div></a>' +
+      '</div>' +
+      '<div class="sec"><b>ONLINE ONLY</b><span>電波のある所で使います</span></div>' +
+      '<div class="grid">' +
+           '<a class="card wide" href="#viewmenu"><div class="ico pale">📊</div><div><div class="en">VIEW DATA</div><div class="ja">ロット別・項目別のデータ閲覧</div></div></a>' +
+      '<a class="card" href="' + LINK_REPAIR + '" target="_blank" rel="noopener"><span class="badge b-net">REPORT</span><div class="ico orange">🔧</div><div class="en">REPAIR LOG</div><div class="ja">設備修理の入力</div></a>' +
+      '<a class="card" href="' + LINK_REPAIR_LIST + '" target="_blank" rel="noopener"><span class="badge b-net">LIST</span><div class="ico pale">📋</div><div class="en">REPAIR LIST</div><div class="ja">修理履歴の閲覧</div></a>' +
+      '<a class="card" href="' + LINK_MAINT_INPUT + '" target="_blank" rel="noopener"><span class="badge b-net">修理G</span><div class="ico orange">🛠️</div><div class="en">MAINTENANCE INPUT</div><div class="ja">メンテナンス入力</div></a>' +
+      '<a class="card" href="' + LINK_MAINT_VIEW + '" target="_blank" rel="noopener"><span class="badge b-net">修理G</span><div class="ico pale">📋</div><div class="en">MAINTENANCE VIEW</div><div class="ja">メンテナンス閲覧</div></a>' +
+      '</div>' +
+      (standalone ? '' :
+        '<div class="install"><b>ホーム画面に追加すると、電波がなくても開けます</b><br>' +
+        'iPhone：Safari で開き、共有ボタン →「ホーム画面に追加」<br>' +
+        'Android：Chrome のメニュー →「ホーム画面に追加」または「アプリをインストール」<br>' +
+        '追加は、電波のある事務所で、このページを開いたまま行ってください。</div>') +
+      '<footer>YOKOHAMA FARM CO., LTD. - KIMITSU FARM</footer></div>';
+  }
+
+  // ===== 画面：鶏舎データ入力 =====
+  function renderHouse() {
+    view.innerHTML =
+      '<div class="page"><a class="back" href="#home">‹ ホーム</a>' +
+      '<div class="top"><h2>鶏舎データ入力</h2><input id="date" class="date" type="date" aria-label="日付"></div>' +
+      '<label class="lbl" for="house">鶏舎</label>' +
+      '<select id="house" class="big"><option value="">選択してください</option>' + HOUSES.map(h => '<option>' + h + '</option>').join('') + '</select>' +
+      '<p class="hint">外気は1B、静圧は3A・4Aを選んだときだけ表示されます。</p>' +
+      '<div id="msg" class="msg" hidden></div><div class="panel" id="rows"></div></div>' +
+      '<div class="bar"><button id="save" type="button">保存する</button></div>';
+    const dateEl = $('#date'), houseEl = $('#house'), rowsEl = $('#rows'), msgEl = $('#msg'), saveEl = $('#save');
+    dateEl.value = todayStr();
+    function showMsg(type, text, id) { msgEl.className = 'msg ' + type; msgEl.textContent = text; msgEl.dataset.id = id || ''; msgEl.hidden = false; }
+
+    function updatePreview() {
+      const el = $('#mprev'); if (!el) return;
+      const inp = $('#f_meter');
+      const r = meterText(meterInfo(dateEl.value, houseEl.value), inp ? inp.value : '');
+      el.className = 'mprev' + (r.warn ? ' warn' : ''); el.textContent = r.t;
+    }
+    function render() {
+      rowsEl.innerHTML = '';
+      const h = houseEl.value;
+      if (!h) { rowsEl.innerHTML = '<p class="empty">鶏舎を選ぶと入力欄が出ます</p>'; return; }
+      let prev = null;
+      visibleFields(h).forEach(f => {
+        const id = 'f_' + f.key;
+        const row = document.createElement('div');
+        row.className = 'row' + (prev && prev !== f.group ? ' gap' : '');
+        prev = f.group;
+        row.innerHTML = '<label for="' + id + '">' + esc(labelOf(f, h)) + '</label><div class="inp"><input id="' + id + '" data-key="' + f.key + '" data-kind="' + f.kind + '"' +
+          (f.max ? ' data-max="' + f.max + '"' : '') + ' type="text" inputmode="' + (f.kind === 'int' ? 'numeric' : 'decimal') + '" autocomplete="off" enterkeyhint="next">' +
+          (f.kind === 'signed' ? '<button type="button" class="sign" data-for="' + id + '" aria-label="マイナスを切り替え">±</button>' : '') + '</div>';
+        rowsEl.appendChild(row);
+        if (f.key === 'meter') { const pv = document.createElement('div'); pv.id = 'mprev'; pv.className = 'mprev'; rowsEl.appendChild(pv); }
+      });
+      updatePreview();
+    }
+    rowsEl.addEventListener('input', e => {
+      const el = e.target; if (el.tagName !== 'INPUT') return;
+      const n = norm(el.value, el.dataset.kind); if (n !== el.value) el.value = n;
+      el.classList.remove('bad');
+            if ((el.dataset.key === 'tempMax' || el.dataset.key === 'tempMin') && Number(el.value) > 40) el.classList.add('bad');
+      if (el.dataset.key === 'meter') updatePreview();
+    });
+    rowsEl.addEventListener('click', e => {
+      const b = e.target.closest('.sign'); if (!b) return;
+      const el = document.getElementById(b.dataset.for);
+      el.value = el.value.charAt(0) === '-' ? el.value.slice(1) : '-' + el.value; el.focus();
+    });
+    houseEl.addEventListener('change', () => { msgEl.hidden = true; render(); });
+    dateEl.addEventListener('change', updatePreview);
+
+    saveEl.addEventListener('click', () => {
+      msgEl.hidden = true;
+      const house = houseEl.value, date = dateEl.value;
+      if (!house) { showMsg('err', '鶏舎を選んでください。'); return; }
+      if (!date) { showMsg('err', '日付を入れてください。'); return; }
+      const values = {}; let bad = null;
+      rowsEl.querySelectorAll('input').forEach(el => {
+        el.classList.remove('bad');
+        const v = el.value.trim(); if (v === '') return;
+        if (!/^-?\d+(\.\d+)?$/.test(v) || (el.dataset.max && Number(v) > Number(el.dataset.max))) { el.classList.add('bad'); bad = bad || el; return; }
+        values[el.dataset.key] = v;
+      });
+      if (bad) { bad.focus(); showMsg('err', bad.dataset.max ? 'メーター値は0〜' + bad.dataset.max + 'の整数で入力してください。' : '数字の形式を確認してください。'); return; }
+            // 温度チェック（10〜40℃以外は保存しない）
+      for (const k of ['tempMax', 'tempMin']) {
+        if (k in values && (Number(values[k]) < 10 || Number(values[k]) > 40)) {
+          const el = document.getElementById('f_' + k);
+          el.classList.add('bad'); el.focus();
+          showMsg('err', (k === 'tempMax' ? '最高温度' : '最低温度') + 'が間違っています。');
+          return;
+        }
+      }
+      if (('deadUp' in values) !== ('deadDown' in values)) {
+        const miss = document.getElementById('deadUp' in values ? 'f_deadDown' : 'f_deadUp');
+        miss.classList.add('bad'); miss.focus(); showMsg('err', '斃死は上と下の両方を入力してください（いなければ0）。'); return;
+      }
+      if (!Object.keys(values).length) { showMsg('err', '入力がありません。'); return; }
+
+      const summary = visibleFields(house).filter(f => f.key in values).map(f => labelOf(f, house) + ' ' + values[f.key]).join(' / ');
+      const item = { id: uid(), type: 'house', status: 'pending', createdAt: Date.now(), date: date,
+        summary: house + '（' + md(date) + '）' + summary, payload: { date: date, house: house, values: values } };
+      if (!enqueue(item)) { showMsg('err', 'この端末に保存できませんでした。ブラウザの設定（プライベートモードなど）を確認してください。'); return; }
+      houseEl.value = ''; render();
+      showMsg('info', house + '（' + md(date) + '）をこの端末に保存しました。送信しています…\n' + summary, item.id);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderSync();
+      syncAll(false).then(() => {
+        if (!document.body.contains(msgEl) || msgEl.dataset.id !== item.id) return;
+        const st = loadQ().find(x => x.id === item.id);
+        if (!st) showMsg('ok', house + '（' + md(date) + '）を送信しました。\n' + summary, item.id);
+        else if (st.status === 'error') showMsg('err', '送信できませんでした：' + st.error + '\n「未送信データ」で確認してください。', item.id);
+        else showMsg('warn', house + '（' + md(date) + '）はこの端末に保存済みです。\n電波がないため未送信です。電波のある所でアプリを開くと送信します。', item.id);
+      });
+    });
+    render();
+  }
+
+  // ===== 画面：個数入力 =====
+  function renderCount() {
+    view.innerHTML =
+      '<div class="page"><a class="back" href="#home">‹ ホーム</a>' +
+      '<div class="top"><h2>個数入力</h2><input id="date" class="date" type="date" aria-label="日付"></div>' +
+      '<p class="hint">入れた鶏舎だけ保存します。上と下の合計が「個数」シートに入ります。</p>' +
+      '<div id="msg" class="msg" hidden></div><div id="list"></div></div>' +
+      '<div class="bar"><button id="save" type="button">保存する</button></div>';
+    const dateEl = $('#date'), listEl = $('#list'), msgEl = $('#msg'), saveEl = $('#save');
+    dateEl.value = todayStr();
+    function showMsg(type, text, id) { msgEl.className = 'msg ' + type; msgEl.textContent = text; msgEl.dataset.id = id || ''; msgEl.hidden = false; }
+    HOUSES.forEach(h => {
+      const s = document.createElement('section'); s.className = 'house';
+      s.innerHTML = '<div class="hh"><b>' + h + '</b><span class="sum" id="sum_' + h + '"></span></div><div class="pair">' +
+        '<label class="f" id="fu_' + h + '"><span>上</span><input id="up_' + h + '" data-h="' + h + '" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next"></label>' +
+        '<label class="f" id="fd_' + h + '"><span>下</span><input id="dn_' + h + '" data-h="' + h + '" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next"></label></div>';
+      listEl.appendChild(s);
+    });
+    function refreshSum(h) {
+      const u = document.getElementById('up_' + h).value, d = document.getElementById('dn_' + h).value;
+      document.getElementById('sum_' + h).textContent = (u !== '' && d !== '') ? '合計 ' + fmt(Number(u) + Number(d)) : '';
+    }
+    listEl.addEventListener('input', e => {
+      const el = e.target; if (el.tagName !== 'INPUT') return;
+      const n = norm(el.value, 'int'); if (n !== el.value) el.value = n;
+      el.parentNode.classList.remove('bad'); refreshSum(el.dataset.h);
+    });
+    saveEl.addEventListener('click', () => {
+      msgEl.hidden = true;
+      listEl.querySelectorAll('.f').forEach(f => f.classList.remove('bad'));
+      const date = dateEl.value;
+      if (!date) { showMsg('err', '日付を入れてください。'); return; }
+      const values = {}, lines = []; let bad = null;
+      HOUSES.forEach(h => {
+        const u = document.getElementById('up_' + h).value, d = document.getElementById('dn_' + h).value;
+        if (u === '' && d === '') return;
+        if (u === '' || d === '') { const id = (u === '' ? 'up_' : 'dn_') + h; document.getElementById(id).parentNode.classList.add('bad'); bad = bad || document.getElementById(id); return; }
+        values[h] = { up: u, down: d }; lines.push(h + '：' + fmt(Number(u) + Number(d)));
+      });
+      if (bad) { bad.focus(); showMsg('err', '上と下の両方を入力してください（赤い欄）。'); return; }
+      if (!lines.length) { showMsg('err', '入力がありません。'); return; }
+      const item = { id: uid(), type: 'count', status: 'pending', createdAt: Date.now(), date: date,
+        summary: '個数（' + md(date) + '）' + lines.join(' / '), payload: { date: date, values: values } };
+      if (!enqueue(item)) { showMsg('err', 'この端末に保存できませんでした。ブラウザの設定（プライベートモードなど）を確認してください。'); return; }
+      listEl.querySelectorAll('input').forEach(el => { el.value = ''; });
+      HOUSES.forEach(refreshSum);
+      showMsg('info', md(date) + ' の個数をこの端末に保存しました。送信しています…\n' + lines.join('\n'), item.id);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderSync();
+      syncAll(false).then(() => {
+        if (!document.body.contains(msgEl) || msgEl.dataset.id !== item.id) return;
+        const st = loadQ().find(x => x.id === item.id);
+        if (!st) showMsg('ok', md(date) + ' の個数を送信しました（合計）。\n' + lines.join('\n'), item.id);
+        else if (st.status === 'error') showMsg('err', '送信できませんでした：' + st.error + '\n「未送信データ」で確認してください。', item.id);
+        else showMsg('warn', md(date) + ' の個数はこの端末に保存済みです。\n電波がないため未送信です。電波のある所でアプリを開くと送信します。', item.id);
+      });
+    });
+  }
+
+  // ===== 画面：卵重入力 =====
+  // 3桁の数字を入れると、その場で卵重に換算して表示。送るのは3桁の値（換算はサーバー側でも同じ式で行う）
+  function renderEggW() {
+    view.innerHTML =
+      '<div class="page"><a class="back" href="#home">‹ ホーム</a>' +
+      '<div class="top"><h2>卵重入力</h2><input id="date" class="date" type="date" aria-label="日付"></div>' +
+      '<div class="note">⚠ 3桁の数字で入力してください（例：900）<br>卵重は自動で計算されます（900 → ' + fmtW(eggWeight(900)) + ' g）</div>' +
+      '<p class="hint">入れた鶏舎だけ保存します。3桁入れると次の鶏舎へ進みます。</p>' +
+      '<div id="msg" class="msg" hidden></div><div id="list"></div></div>' +
+      '<div class="bar"><button id="save" type="button">保存する</button></div>';
+    const dateEl = $('#date'), listEl = $('#list'), msgEl = $('#msg'), saveEl = $('#save');
+    dateEl.value = todayStr();
+    function showMsg(type, text, id) { msgEl.className = 'msg ' + type; msgEl.textContent = text; msgEl.dataset.id = id || ''; msgEl.hidden = false; }
+    HOUSES.forEach(h => {
+      const s = document.createElement('section'); s.className = 'house';
+      s.innerHTML = '<div class="hh"><b>' + h + '</b><span class="sum" id="w_' + h + '"></span></div>' +
+        '<label class="f" id="fe_' + h + '"><span>3桁</span><input id="e_' + h + '" data-h="' + h + '" type="text" inputmode="numeric" maxlength="3" autocomplete="off" enterkeyhint="next"></label>';
+      listEl.appendChild(s);
+    });
+    function refresh(h) {
+      const v = document.getElementById('e_' + h).value, out = document.getElementById('w_' + h);
+      out.className = 'sum';
+      if (v === '') { out.textContent = ''; return; }
+      if (v.length < 3) { out.textContent = 'あと' + (3 - v.length) + '桁'; out.className = 'sum warn'; return; }
+      const w = eggWeight(Number(v));
+      const odd = w < EGG_MIN || w > EGG_MAX;
+      out.textContent = '卵重 ' + fmtW(w) + ' g' + (odd ? '（確認）' : '');
+      if (odd) out.className = 'sum warn';
+    }
+    listEl.addEventListener('input', e => {
+      const el = e.target; if (el.tagName !== 'INPUT') return;
+      const n = norm(el.value, 'int').slice(0, 3); if (n !== el.value) el.value = n;
+      el.parentNode.classList.remove('bad'); refresh(el.dataset.h);
+      if (n.length === 3) {   // 3桁そろったら次の鶏舎へ
+        const i = HOUSES.indexOf(el.dataset.h);
+        if (i >= 0 && i < HOUSES.length - 1) document.getElementById('e_' + HOUSES[i + 1]).focus();
+      }
+    });
+    saveEl.addEventListener('click', () => {
+      msgEl.hidden = true;
+      listEl.querySelectorAll('.f').forEach(f => f.classList.remove('bad'));
+      const date = dateEl.value;
+      if (!date) { showMsg('err', '日付を入れてください。'); return; }
+      const values = {}, lines = [], odd = []; let bad = null;
+      HOUSES.forEach(h => {
+        const el = document.getElementById('e_' + h), v = el.value;
+        if (v === '') return;
+        if (!/^\d{3}$/.test(v)) { el.parentNode.classList.add('bad'); bad = bad || el; return; }
+        const w = eggWeight(Number(v));
+        values[h] = v; lines.push(h + '：' + v + ' → ' + fmtW(w) + 'g');
+        if (w < EGG_MIN || w > EGG_MAX) odd.push(h + '（' + fmtW(w) + 'g）');
+      });
+      if (bad) { bad.focus(); showMsg('err', '3桁の数字で入力してください（赤い欄）。'); return; }
+      if (!lines.length) { showMsg('err', '入力がありません。'); return; }
+      if (odd.length && !window.confirm('次の卵重がふだんの範囲（' + EGG_MIN + '〜' + EGG_MAX + 'g）から外れています。\n' + odd.join('\n') + '\nこのまま保存しますか？')) return;
+      const item = { id: uid(), type: 'eggw', status: 'pending', createdAt: Date.now(), date: date,
+        summary: '卵重（' + md(date) + '）' + lines.join(' / '), payload: { date: date, values: values } };
+      if (!enqueue(item)) { showMsg('err', 'この端末に保存できませんでした。ブラウザの設定（プライベートモードなど）を確認してください。'); return; }
+      listEl.querySelectorAll('input').forEach(el => { el.value = ''; });
+      HOUSES.forEach(refresh);
+      showMsg('info', md(date) + ' の卵重をこの端末に保存しました。送信しています…\n' + lines.join('\n'), item.id);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderSync();
+      syncAll(false).then(() => {
+        if (!document.body.contains(msgEl) || msgEl.dataset.id !== item.id) return;
+        const st = loadQ().find(x => x.id === item.id);
+        if (!st) showMsg('ok', md(date) + ' の卵重を送信しました。\n' + lines.join('\n'), item.id);
+        else if (st.status === 'error') showMsg('err', '送信できませんでした：' + st.error + '\n「未送信データ」で確認してください。', item.id);
+        else showMsg('warn', md(date) + ' の卵重はこの端末に保存済みです。\n電波がないため未送信です。電波のある所でアプリを開くと送信します。', item.id);
+      });
+    });
+  }
+
+  // ===== 画面：未送信一覧 =====
+  function renderQueue() {
+    const q = loadQ();
+    view.innerHTML =
+      '<div class="page"><a class="back" href="#home">‹ ホーム</a>' +
+      '<div class="top"><h2>未送信データ</h2><button class="btn primary" id="go" type="button">今すぐ送信</button></div>' +
+      (lastNetError && online === false ? '<div class="msg warn">通信できませんでした：' + esc(lastNetError) + '</div>' : '') +
+      '<div id="qlist">' + (q.length ? q.map(x =>
+        '<div class="qi ' + (x.status === 'error' ? 'err' : '') + '"><div class="t">' + esc(x.summary) + '</div>' +
+        (x.status === 'error' ? '<div class="e">エラー：' + esc(x.error || '') + '</div>' : '') +
+        '<div class="m"><span>' + (x.status === 'error' ? '送信できませんでした' : '未送信') + '</span><button type="button" data-del="' + x.id + '">削除</button></div></div>'
+      ).join('') : '<p class="empty">未送信のデータはありません</p>') + '</div></div>';
+    $('#go').addEventListener('click', () => { syncAll(true); });
+    $('#qlist').addEventListener('click', e => {
+      const b = e.target.closest('[data-del]'); if (!b) return;
+      if (window.confirm('この入力を削除します。送信されていないので、スプレッドシートには入りません。よろしいですか？')) { removeItem(b.dataset.del); renderQueue(); renderSync(); }
+    });
+  }
+  // ===== 画面：データ閲覧メニュー =====
+  function renderViewMenu() {
+    view.innerHTML =
+      '<div class="page"><a class="back" href="#home">‹ ホーム</a>' +
+      '<div class="top"><h2>データ閲覧</h2></div>' +
+      (online === false ? '<div class="msg warn">いまは電波がないため、開けない可能性があります。</div>' : '') +
+      '<div class="sec"><b>DATA VIEW</b><span>電波のある所で使います</span></div>' +
+      '<div class="grid">' +
+      '<a class="card" href="' + LINK_VIEW_HOUSE + '" target="_blank" rel="noopener"><span class="badge b-net">LOT</span><div class="ico pale">🐔</div><div class="en">LOT VIEW</div><div class="ja">ロット別データ閲覧</div></a>' +
+      '<a class="card" href="' + LINK_VIEW + '" target="_blank" rel="noopener"><span class="badge b-net">ITEM</span><div class="ico pale">📈</div><div class="en">ITEM VIEW</div><div class="ja">項目別データ閲覧</div></a>' +
+      '</div>' +
+      '<footer>YOKOHAMA FARM CO., LTD. - KIMITSU FARM</footer></div>';
+  }
+  
+  // ===== 起動 =====
+  function route() {
+    const h = (location.hash || '#home').slice(1);
+    window.scrollTo(0, 0);
+    if (h === 'house') renderHouse();
+    else if (h === 'count') renderCount();
+    else if (h === 'eggw') renderEggW();
+    else if (h === 'queue') renderQueue();
+    else if (h === 'viewmenu') renderViewMenu();   // ← この行を追加
+    else renderHome();
+    renderSync();
+  }
+  window.addEventListener('hashchange', route);
+  window.addEventListener('online', () => syncAll(false));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncAll(false); });
+  setInterval(() => { if (loadQ().some(x => x.status === 'pending')) syncAll(false); }, 60000);
+
+  const now = new Date();
+  $('#today').textContent = now.getFullYear() + '.' + pad(now.getMonth() + 1) + '.' + pad(now.getDate()) + ' ' + ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][now.getDay()];
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}); });
+  }
+  route();
+  syncAll(false).then(() => { if (!loadQ().length) refreshContext(); });
+  refreshContext();
+})();
+</script>
+<!-- ===== 起動画面と季節の演出（ここから） ===== -->
+<style>
+  /* 起動画面 */
+  #splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #090d16 0%, #1e293b 100%); color: #fff; transition: opacity .6s; }
+  #splash.hide { opacity: 0; pointer-events: none; }
+  #splash img { height: 64px; width: auto; background: #fff; border-radius: 14px; padding: 6px; animation: spPop .8s ease-out both; }
+  #splash .t { margin-top: 16px; font-size: 30px; font-weight: 800; letter-spacing: .1em; animation: spUp .6s .35s ease-out both; }
+  #splash .s { margin-top: 4px; font-size: 12px; font-weight: 600; color: #38bdf8; letter-spacing: .08em; animation: spUp .6s .55s ease-out both; }
+  @keyframes spPop { 0% { opacity: 0; transform: scale(.4); } 70% { transform: scale(1.08); } 100% { opacity: 1; transform: none; } }
+  @keyframes spUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+  /* 季節の演出（タップの邪魔をしない） */
+  header { position: relative; overflow: hidden; }
+  header > *:not(.hfx) { position: relative; z-index: 1; }
+  .hfx { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+  .hfx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #sfx { position: fixed; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
+  #sfxTop { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; z-index: 40; }
+
+  .sf { position: absolute; top: -24px; animation: sFall linear infinite; }
+  @keyframes sFall { 0% { transform: translate(0,0) rotate(0); } 25% { transform: translate(var(--dx),27vh) rotate(100deg); }
+    50% { transform: translate(0,54vh) rotate(200deg); } 75% { transform: translate(var(--dx),81vh) rotate(290deg); } 100% { transform: translate(0,110vh) rotate(380deg); } }
+  .srain { position: absolute; top: -24px; width: 1.5px; height: 14px; background: #60a5fa; opacity: .7; animation: sRain linear infinite; }
+  @keyframes sRain { to { transform: translateY(110vh); } }
+
+  .sst { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; animation: sTw ease-in-out infinite; }
+  @keyframes sTw { 0%,100% { opacity: .3; } 50% { opacity: 1; } }
+  .sms { position: absolute; height: 2px; width: 60px; border-radius: 2px; background: #e0f2fe; opacity: 0; transform-origin: left center; }
+  .sms.go { animation: sShoot 1s ease-out forwards; }
+  @keyframes sShoot { 0% { opacity: 0; transform: rotate(-30deg) translateX(0) scaleX(.2); } 15% { opacity: 1; } 100% { opacity: 0; transform: rotate(-30deg) translateX(-140px) scaleX(1); } }
+
+  .sff { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #bef264; box-shadow: 0 0 6px #bef264;
+    animation: sBlink ease-in-out infinite, sDrift ease-in-out infinite alternate; }
+  @keyframes sBlink { 0%,100% { opacity: 0; } 50% { opacity: 1; } }
+  @keyframes sDrift { from { transform: translate(0,0); } to { transform: translate(var(--dx),var(--dy)); } }
+
+  .smoon { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 22px; width: 30px; height: 30px; border-radius: 50%;
+    background: #fef3c7; box-shadow: 0 0 18px rgba(254,243,199,.6); animation: sRise 2s ease-out both; }
+  .shalo { position: absolute; border-radius: 50%; background: #fef3c7; animation: sPulse 4s ease-in-out infinite; }
+  @keyframes sRise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+  @keyframes sPulse { 0%,100% { opacity: .08; } 50% { opacity: .2; } }
+
+  .swis { position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; transform-origin: top center;
+    animation: sSway 3s ease-in-out infinite alternate; }
+  @keyframes sSway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+  .shyd { position: absolute; bottom: calc(-10px + env(safe-area-inset-bottom, 0px)); width: 58px; height: 58px; }
+  .shyd > div { position: absolute; width: 14px; height: 14px; border-radius: 50%; }
+
+  /* 毎月の「目が光る人」（ヘッダー右下から、のぞくように出てくる） */
+  .sch { position: absolute; bottom: -12px; right: 16px; width: 36px; height: 43px; animation: sPeek 1.2s .4s ease-out both; }
+  @keyframes sPeek { from { transform: translateY(32px); } to { transform: none; } }
+  .sch svg { width: 100%; height: 100%; overflow: visible; }
+  .sch .e { fill: #facc15; filter: drop-shadow(0 0 2px #facc15); animation: sEye 2.4s ease-in-out infinite; }
+  @keyframes sEye { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+
+  /* 端末で「視差効果を減らす」設定の人には演出を出さない */
+  @media (prefers-reduced-motion: reduce) {
+    .hfx, #sfx, #sfxTop { display: none; }
+    #splash * { animation: none !important; }
+  }
+</style>
+<script>
+(function () {
+  'use strict';
+
+  // ===== 設定 =====
+  const COUNT = 10;          // 降るものの数
+  const SPLASH_MS = 1500;    // 起動画面を出す時間（ミリ秒）
+  // テスト用：アドレスの最後に ?m=8 のように付けると、その月の演出を表示します
+  const q = location.search.match(/[?&]m=(\d+)/);
+  const MONTH = q ? Number(q[1]) : new Date().getMonth() + 1;
+
+  const R = (a, b) => a + Math.random() * (b - a);
+  function el(cls, css, parent) {
+    const d = document.createElement('div');
+    if (cls) d.className = cls;
+    if (css) Object.assign(d.style, css);
+    if (parent) parent.appendChild(d);
+    return d;
+  }
+
+  // ===== 起動画面（アプリを開いた時に1回だけ。タップですぐ消える） =====
+  let seen = false;
+  try { seen = sessionStorage.getItem('fh.splash') === '1'; sessionStorage.setItem('fh.splash', '1'); } catch (e) {}
+  if (!seen) {
+    const sp = el('', null, document.body);
+    sp.id = 'splash';
+    sp.innerHTML = '<img src="image002.png" alt=""><div class="t">FIELD HUB</div><div class="s">成鶏部門 / LAYER DIVISION</div>';
+    const hide = () => { if (!sp.parentNode || sp.classList.contains('hide')) return; sp.classList.add('hide'); setTimeout(() => sp.remove(), 600); };
+    sp.addEventListener('click', hide);
+    setTimeout(hide, SPLASH_MS);
+  }
+
+  // ===== 季節の演出（ホーム画面だけ） =====
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const header = document.querySelector('header');
+  if (!header) return;
+  const hfx = el('hfx'); header.insertBefore(hfx, header.firstChild);   // ヘッダーの中（夜空）
+  const top = el('', null, document.body); top.id = 'sfxTop';            // ヘッダーのすぐ下（藤）
+  const sfx = el('', null, document.body); sfx.id = 'sfx';               // 画面全体（降るもの）
+  let timers = [], raf = 0, running = false;
+
+  function fall(c) {
+    for (let i = 0; i < COUNT; i++) {
+      const s = R(c.min, c.max);
+      const d = el('sf', { width: s + 'px', height: s * (c.h || 1) + 'px', left: R(0, 96) + '%', background: c.cols[i % c.cols.length],
+        borderRadius: c.r, border: c.bd || 'none', opacity: R(.7, 1), animationDuration: R(7, 13) + 's', animationDelay: -R(0, 13) + 's' }, sfx);
+      d.style.setProperty('--dx', R(-25, 25) + 'px');
+    }
+  }
+  function stars(n) {
+    for (let i = 0; i < n; i++) el('sst', { left: R(0, 100) + '%', top: R(0, 100) + '%', animationDuration: R(2, 5) + 's', animationDelay: -R(0, 3) + 's' }, hfx);
+  }
+  const SNOW = { min: 3, max: 7, cols: ['#f8fbff'], r: '50%', bd: '1px solid #93c5fd' };
+
+  const MONTHS = {
+    1: () => fall(SNOW),                                                                                     // 雪
+    2: () => fall({ min: 7, max: 11, cols: ['#db2777', '#f472b6', '#fbcfe8'], r: '50% 50% 50% 0' }),          // 梅
+    3: () => fall({ min: 7, max: 12, cols: ['#fbcfe8', '#fce7f3'], r: '80% 0 80% 0', bd: '1px solid #f9a8d4' }), // 桜
+    4: () => {                                                                                               // 流れ星
+      stars(12);
+      const shoot = () => {
+        const m = el('sms', { left: R(45, 95) + '%', top: R(5, 50) + '%' }, hfx);
+        requestAnimationFrame(() => m.classList.add('go'));
+        setTimeout(() => m.remove(), 1100);
+      };
+      shoot(); timers.push(setInterval(shoot, 2200));
+    },
+    5: () => {                                                                                               // 藤の花
+      top.style.top = (header.offsetTop + header.offsetHeight - 4) + 'px';
+      [[6, 6], [28, 8], [62, 7], [86, 8]].forEach(a => {
+        const w = el('swis', { left: a[0] + '%', animationDelay: -R(0, 3) + 's' }, top);
+        for (let j = 0; j < a[1]; j++) { const s = 9 - j * 0.7; el('', { width: s + 'px', height: s + 'px', borderRadius: '50%', background: j % 2 ? '#c4b5fd' : '#8b5cf6' }, w); }
+      });
+      fall({ min: 5, max: 8, cols: ['#c4b5fd', '#ddd6fe', '#8b5cf6'], r: '50%' });
+    },
+    6: () => {                                                                                               // 紫陽花（雨）
+      for (let i = 0; i < COUNT; i++) el('srain', { left: R(0, 100) + '%', animationDuration: R(.9, 1.6) + 's', animationDelay: -R(0, 1.6) + 's' }, sfx);
+      [['left', ['#60a5fa', '#2563eb', '#bfdbfe']], ['right', ['#a78bfa', '#7c3aed', '#f9a8d4']]].forEach(a => {
+        const h = el('shyd', null, sfx); h.style[a[0]] = '-12px';
+        for (let j = 0; j < 11; j++) el('', { left: R(0, 44) + 'px', top: R(0, 44) + 'px', background: a[1][j % 3] }, h);
+      });
+    },
+    7: () => {                                                                                               // 蛍
+      for (let i = 0; i < COUNT; i++) {
+        const d = el('sff', { left: R(5, 95) + '%', top: R(15, 90) + '%', animationDuration: R(2, 5) + 's,' + R(4, 8) + 's', animationDelay: -R(0, 4) + 's,0s' }, hfx);
+        d.style.setProperty('--dx', R(-30, 30) + 'px'); d.style.setProperty('--dy', R(-20, 20) + 'px');
+      }
+    },
+    8: () => {                                                                                               // 花火
+      const c = document.createElement('canvas'); hfx.appendChild(c);
+      const W = c.width = hfx.offsetWidth, H = c.height = hfx.offsetHeight, x = c.getContext('2d');
+      const cols = ['#fb923c', '#facc15', '#f472b6', '#60a5fa', '#a3e635', '#a78bfa'];
+      let ps = [];
+      const burst = () => {
+        const cx = R(30, W - 30), cy = R(20, H * 0.6), col = cols[Math.floor(R(0, cols.length))];
+        for (let i = 0; i < 30; i++) { const a = Math.PI * 2 * i / 30, v = R(.8, 1.8); ps.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c: col }); }
+      };
+      burst(); timers.push(setInterval(burst, 1400));
+      (function loop() {
+        x.clearRect(0, 0, W, H);
+        ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.025; p.vx *= 0.98; p.l -= 0.014; x.globalAlpha = Math.max(p.l, 0); x.fillStyle = p.c; x.fillRect(p.x, p.y, 2, 2); });
+        ps = ps.filter(p => p.l > 0);
+        raf = requestAnimationFrame(loop);
+      })();
+    },
+    9: () => {                                                                                               // 月が煌々
+      stars(10);
+      [64, 48].forEach(s => el('shalo', { width: s + 'px', height: s + 'px', top: 'calc(' + (27 - s / 2) + 'px + env(safe-area-inset-top, 0px))', right: (37 - s / 2) + 'px' }, hfx));
+      el('smoon', null, hfx);
+    },
+    10: () => fall({ min: 8, max: 13, cols: ['#ea580c', '#dc2626', '#f59e0b', '#9a3412'], r: '0 70% 0 70%' }),  // もみじ
+    11: () => fall({ min: 10, max: 14, h: 0.75, cols: ['#f59e0b', '#fcd34d', '#ca8a04'], r: '50% 50% 4px 4px / 100% 100% 4px 4px' }), // 銀杏
+    12: () => fall(SNOW)                                                                                     // 雪
+  };
+
+  // ===== 毎月の「目が光る人」 =====
+  const SK = '#f5d0b0';
+  const P = (d, f) => '<path d="' + d + '" fill="' + f + '"/>';
+  const S = (d, c, w) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"/>';
+  const C = (x, y, r, f) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + f + '"/>';
+  const BODY = f => P('M9 48Q9 30 20 30Q31 30 31 48Z', f);
+  const HEAD = f => C(20, 19, 9, f || SK);
+  const SHORT = f => P('M11 18Q11 9 20 9Q29 9 29 18Q26 13 20 13Q14 13 11 18Z', f);
+  const BOB = f => P('M10 27Q9 9 20 9Q31 9 30 27L27 27Q28 15 20 14Q12 15 13 27Z', f);
+  const LONG = f => P('M9 38Q8 9 20 9Q32 9 31 38Z', f);
+  const BANGS = f => P('M11 17Q12 10 20 10Q28 10 29 17Q24 13 20 14Q15 13 11 17Z', f);
+  const GLASSES = '<g fill="none" stroke="#0f172a" stroke-width="1"><circle cx="16.5" cy="19" r="3"/><circle cx="23.5" cy="19" r="3"/><path d="M19.5 19h1"/></g>';
+  const EYES = C(16.5, 19, 1.9, '#0f172a') + C(23.5, 19, 1.9, '#0f172a') + '<circle class="e" cx="16.5" cy="19" r="1.3"/><circle class="e" cx="23.5" cy="19" r="1.3"/>';
+  const CHARS = {
+    1: C(20, 38, 10, '#f1f5f9') + C(20, 19, 8, '#f1f5f9') + P('M14 11h12l-1-6h-10z', '#475569') + P('M12 26h16v3h-16z', '#dc2626') + P('M20 21.5l4 1-4 1z', '#f97316'), // 雪だるま
+    2: BODY('#facc15') + S('M13 35l4 3M23 34l5 4M12 42l5 2M24 41l5 3', '#1f2937', 1.6) + HEAD('#ef4444') + P('M13 13l-3-8 6 5zM27 13l3-8-6 5z', '#fde68a') +
+       P('M12 15Q13 10 20 10Q27 10 28 15Q24 12 20 13Q16 12 12 15Z', '#1f2937') + P('M17 25l1 2 1-2zM21 25l1 2 1-2z', '#fff'),                                 // 節分の鬼
+    3: LONG('#111827') + BODY('#16a34a') + P('M13 48Q13 32 20 32Q27 32 27 48Z', '#dc2626') + HEAD('#fdf4e7') + P('M11 16Q12 10 20 10Q28 10 29 16Z', '#111827') +
+       P('M16 10l1-4 2 2.5 1-3 1 3 2-2.5 1 4z', '#eab308'),                                                                                               // おひなさま
+    4: BODY('#166534') + HEAD() + P('M11 16h1.5v5h-1.5zM27.5 16h1.5v5h-1.5z', '#9ca3af') + P('M11 15Q11 7 20 7Q29 7 29 15Z', '#15803d') +
+       P('M9 14h22v2.5h-22z', '#14532d') + P('M16.5 24q3.5-2 7 0q-3.5 1.2-7 0z', '#4b5563'),                                                                // 農場長
+    5: BODY('#f472b6') + HEAD() + BOB('#5b3a29') + BANGS('#5b3a29') + GLASSES,                                                                           // 社員（短めの髪・眼鏡）
+    6: P('M7 48L20 25L33 48Z', '#f8fafc') + C(20, 19, 9, '#f8fafc') + P('M15 28l-4-2v4zM25 28l4-2v4z', '#dc2626') + C(20, 28, 1.6, '#dc2626'),            // てるてる坊主
+    7: LONG('#2b1d14') + BODY('#0d9488') + HEAD() + BANGS('#2b1d14') + GLASSES,                                                                          // 社員（長い髪・眼鏡）
+    8: BODY('#2563eb') + HEAD() + SHORT('#111827'),                                                                                                      // 社員（男性）
+    9: BODY('#1e3a8a') + P('M16 30l4 5 4-5z', '#fff') + HEAD() + SHORT('#3f2d20') + GLASSES,                                                             // 社員（男性・眼鏡）
+    10: LONG('#92400e') + BODY('#4c1d95') + HEAD() + P('M14 14L23 0L27 14Z', '#6d28d9') + P('M8 14h24v2.5h-24z', '#5b21b6') + P('M14.5 12h12v2h-12z', '#f59e0b'), // ハロウィンの魔女
+    11: BODY('#1f2937') + P('M16.5 30l3.5 6 3.5-6z', '#fff') + P('M19.2 31h1.6l1 7-1.8 2-1.8-2z', '#dc2626') + HEAD() +
+        P('M11 18Q11 9 20 9Q29 9 29 18Q27 12 22 12Q15 13 11 18Z', '#9ca3af'),                                                                            // 社長
+    12: BODY('#dc2626') + HEAD() + P('M11 21Q12 33 20 34Q28 33 29 21Q25 25 20 25Q15 25 11 21Z', '#f8fafc') + P('M11 14Q14 3 26 5L31 10Q25 8 29 14Z', '#dc2626') +
+        P('M10 12.5h20v3.5h-20z', '#f8fafc') + C(31, 10, 2.3, '#f8fafc')                                                                                 // サンタ
+  };
+  function addChar() {
+    if (!CHARS[MONTH]) return;
+    const d = el('sch', null, hfx);
+    d.innerHTML = '<svg viewBox="0 0 40 48" aria-hidden="true">' + CHARS[MONTH] + EYES + '</svg>';
+  }
+
+  function stop() {
+    timers.forEach(clearInterval); timers = [];
+    cancelAnimationFrame(raf);
+    hfx.innerHTML = ''; sfx.innerHTML = ''; top.innerHTML = '';
+    running = false;
+  }
+  function apply() {
+    const home = (location.hash || '#home') === '#home';
+    if (home && !running) { running = true; (MONTHS[MONTH] || function () {})(); addChar(); }
+    else if (!home && running) stop();
+  }
+  window.addEventListener('hashchange', apply);
+  apply();
+})();
+</script>
+<!-- ===== 起動画面と季節の演出（ここまで） ===== -->
+
+</body>
+</html>
